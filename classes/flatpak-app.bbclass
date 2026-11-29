@@ -53,6 +53,21 @@
 # extension with the app and mounts it at /app/DIRECTORY with its lib/ on
 # the linker path. A symlink in the app pointing into one of the extension's
 # paths, ${prefix}/X, is pointed at /app/DIRECTORY/X instead of the runtime.
+#
+# FLATPAK_APP_BUNDLED_LIBS lists the sonames of libraries the app needs and
+# the runtime does not have. Each is copied from the first directory of
+# FLATPAK_APP_BUNDLED_LIBS_DIRS that has it (the recipe sysroot's libdirs by
+# default) into FLATPAK_APP_BUNDLED_LIBDIR, which must be in FLATPAK_APP_FILES
+# and in FLATPAK_APP_LIBDIRS or FLATPAK_APP_LD_LIBRARY_PATH, and is left out
+# of the shlibs the recipe's packages provide.
+#
+# FLATPAK_APP_RUNTIME_IMAGE names the flatpak-runtime-image the runtime is
+# built from, and FLATPAK_APP_EXTENSION_IMAGE[ID] the flatpak-extension-image
+# of each extension. With them set, do_flatpak_app_check_libs fails the build
+# when a soname an ELF file of the app needs is in neither the app, the
+# runtime nor the extensions. With the generic multiconfig in BBMULTICONFIG,
+# devices may get the runtime built there, so a soname from the runtime must
+# be in both builds of it.
 
 inherit flatpak-repo flatpak-deploy
 
@@ -67,6 +82,10 @@ FLATPAK_APP_FINISH_ARGS ??= ""
 FLATPAK_APP_LIBDIRS ??= ""
 FLATPAK_APP_LD_LIBRARY_PATH ??= ""
 FLATPAK_APP_EXTENSIONS ??= ""
+FLATPAK_APP_BUNDLED_LIBS ??= ""
+FLATPAK_APP_BUNDLED_LIBDIR ??= ""
+FLATPAK_APP_BUNDLED_LIBS_DIRS ??= "${STAGING_LIBDIR} ${STAGING_BASELIBDIR}"
+FLATPAK_APP_RUNTIME_IMAGE ??= ""
 FLATPAK_REMOTE ??= "${FLATPAK_BUILD_REMOTE}"
 
 FLATPAK_APP_REF = "app/${FLATPAK_APP_ID}/${FLATPAK_ARCH}/${FLATPAK_APP_BRANCH}"
@@ -126,12 +145,69 @@ python () {
                 bb.fatal("FLATPAK_APP_EXTENSION_PATHS[%s]: '%s' is not under ${prefix} (%s)" % (ext, path, prefix))
         for flag in ('VERSION', 'DIRECTORY', 'PATHS'):
             d.appendVarFlag('do_install', 'vardeps', ' FLATPAK_APP_EXTENSION_%s[%s]' % (flag, ext))
+    libdir = d.getVar('FLATPAK_APP_BUNDLED_LIBDIR')
+    if d.getVar('FLATPAK_APP_BUNDLED_LIBS'):
+        if not libdir:
+            bb.fatal("FLATPAK_APP_BUNDLED_LIBS needs FLATPAK_APP_BUNDLED_LIBDIR")
+        if not any(libdir == r or libdir.startswith(r + '/') for r in d.getVar('FLATPAK_APP_FILES').split()):
+            bb.fatal("FLATPAK_APP_BUNDLED_LIBDIR '%s' is not in FLATPAK_APP_FILES" % libdir)
+        if libdir not in (d.getVar('FLATPAK_APP_LIBDIRS') or '').split() + \
+                (d.getVar('FLATPAK_APP_LD_LIBRARY_PATH') or '').split():
+            bb.fatal("FLATPAK_APP_BUNDLED_LIBDIR '%s' is in neither FLATPAK_APP_LIBDIRS nor "
+                     "FLATPAK_APP_LD_LIBRARY_PATH" % libdir)
+    if d.getVar('FLATPAK_APP_RUNTIME_IMAGE'):
+        images = [d.getVar('FLATPAK_APP_RUNTIME_IMAGE')]
+        for ext in (d.getVar('FLATPAK_APP_EXTENSIONS') or '').split():
+            if not d.getVarFlag('FLATPAK_APP_EXTENSION_IMAGE', ext):
+                bb.fatal("FLATPAK_APP_EXTENSION_IMAGE[%s] must name the image the extension is built from" % ext)
+            images.append(d.getVarFlag('FLATPAK_APP_EXTENSION_IMAGE', ext))
+        for image in images:
+            d.appendVarFlag('do_flatpak_app_check_libs', 'depends', ' %s:do_deploy_flatpak' % image)
+        mc = flatpak_app_generic_multiconfig(d)
+        if mc:
+            d.appendVarFlag('do_flatpak_app_check_libs', 'mcdepends', ' mc:%s:%s:%s:do_deploy_flatpak'
+                            % (d.getVar('BB_CURRENT_MC'), mc, images[0]))
+        bb.build.addtask('do_flatpak_app_check_libs', 'do_build', 'do_packagedata', d)
     flatpak_repo_check_signing(d)
 }
+
+def flatpak_app_generic_multiconfig(d):
+    """The generic multiconfig, when this build has it."""
+    mc = d.getVar('FLATPAK_GENERIC_MULTICONFIG')
+    if mc and mc != d.getVar('BB_CURRENT_MC') and mc in (d.getVar('BBMULTICONFIG') or '').split():
+        return mc
+    return ''
 
 def flatpak_app_path(d, path):
     """The path an installed ${prefix} path has in the sandbox."""
     return '/app' + path[len(d.getVar('prefix')):]
+
+python flatpak_app_bundle_libs () {
+    import shutil
+
+    libdir = d.getVar('D') + d.getVar('FLATPAK_APP_BUNDLED_LIBDIR')
+    for soname in (d.getVar('FLATPAK_APP_BUNDLED_LIBS') or '').split():
+        src = next((os.path.join(dir, soname) for dir in d.getVar('FLATPAK_APP_BUNDLED_LIBS_DIRS').split()
+                    if os.path.exists(os.path.join(dir, soname))), None)
+        if not src:
+            bb.fatal("FLATPAK_APP_BUNDLED_LIBS: %s is not in the recipe sysroot; add what provides it to DEPENDS" % soname)
+        real = os.path.realpath(src)
+        bb.utils.mkdirhier(libdir)
+        dest = os.path.join(libdir, os.path.basename(real))
+        shutil.copyfile(real, dest)
+        os.chmod(dest, 0o755)
+        if os.path.basename(real) != soname:
+            link = os.path.join(libdir, soname)
+            if os.path.lexists(link):
+                os.unlink(link)
+            os.symlink(os.path.basename(real), link)
+}
+
+# The bundled libraries are the sysroot's stripped copies, outside ${libdir}.
+INSANE_SKIP:${PN}:append = "${@' libdir already-stripped' if d.getVar('FLATPAK_APP_BUNDLED_LIBS') else ''}"
+# Keep the bundled copies out of shlibs, or packages that need these sonames
+# would depend on the app instead of the library's own package.
+PRIVATE_LIBS:append = " ${FLATPAK_APP_BUNDLED_LIBS}"
 
 python flatpak_app_commit () {
     import re
@@ -243,10 +319,11 @@ python flatpak_app_commit () {
                 % (package, d.getVar('FLATPAK_REMOTE')))
     bb.utils.remove(work, recurse=True)
 }
-do_install[postfuncs] += "flatpak_app_commit"
+do_install[postfuncs] += "flatpak_app_bundle_libs flatpak_app_commit"
 do_install[vardeps] += "FLATPAK_APP_ID FLATPAK_APP_BRANCH FLATPAK_APP_RUNTIME FLATPAK_APP_RUNTIME_BRANCH \
     FLATPAK_APP_FILES FLATPAK_APP_COMMAND FLATPAK_APP_FINISH_ARGS FLATPAK_APP_LIBDIRS \
     FLATPAK_APP_LD_LIBRARY_PATH FLATPAK_APP_EXTENSIONS FLATPAK_REMOTE \
+    FLATPAK_APP_BUNDLED_LIBS FLATPAK_APP_BUNDLED_LIBDIR FLATPAK_APP_BUNDLED_LIBS_DIRS \
     FLATPAK_GPGID"
 do_install[vardepsexclude] += "FLATPAK_GPGHOME"
 
@@ -257,3 +334,57 @@ python do_deploy_flatpak () {
 }
 do_deploy_flatpak[cleandirs] = "${FLATPAK_DEPLOYDIR}"
 addtask deploy_flatpak after do_install before do_build
+
+# Reads the app's sonames from pkgdata, so an app restored from sstate is
+# checked without being built again.
+python do_flatpak_app_check_libs () {
+    import re
+    import oe.package
+    import oe.packagedata
+
+    def sonames(value):
+        # rpmdeps' form: libfoo.so.1()(64bit), libc.so.6(GLIBC_2.34)(64bit)
+        names = (token.split('(')[0] for token in (value or '').split())
+        return {name for name in names if re.fullmatch(r'[^/]+\.so(\.[^/]*)?', name)}
+
+    def deployed(arch, image):
+        path = os.path.join(d.getVar('FLATPAK_DEPLOY_REFS_DIR'), arch, image, 'sonames')
+        if not os.path.isfile(path):
+            bb.fatal("%s deployed no soname list at %s" % (image, path))
+        with open(path) as f:
+            return set(f.read().split())
+
+    images = [d.getVar('FLATPAK_APP_RUNTIME_IMAGE')] + \
+        [d.getVarFlag('FLATPAK_APP_EXTENSION_IMAGE', ext) for ext in (d.getVar('FLATPAK_APP_EXTENSIONS') or '').split()]
+    arch = d.getVar('MACHINE_ARCH')
+    available = deployed(arch, images[0])
+    runtime = images[0]
+    mc = flatpak_app_generic_multiconfig(d)
+    if mc:
+        available &= deployed(mc, images[0])
+        runtime += ", in both %s and %s" % (arch, mc)
+    for image in images[1:]:
+        available |= deployed(arch, image)
+
+    roots = [oe.package.file_translate(r) for r in d.getVar('FLATPAK_APP_FILES').split()]
+    needed = {}
+    for pkg in d.getVar('PACKAGES').split():
+        if not oe.packagedata.has_subpkgdata(pkg, d):
+            continue
+        for key, value in oe.packagedata.read_subpkgdata_dict(pkg, d).items():
+            kind, _, path = key.partition(':')
+            if not any(path == r or path.startswith(r + '/') for r in roots):
+                continue
+            if kind == 'FILERPROVIDES':
+                available |= sonames(value)
+            elif kind == 'FILERDEPENDS':
+                for name in sonames(value):
+                    needed.setdefault(name, set()).add(oe.package.file_reverse_translate(path))
+    missing = sorted(set(needed) - available)
+    if missing:
+        bb.fatal("the app needs libraries that are in neither the app, its runtime (%s) nor its extensions; "
+                 "add them to FLATPAK_APP_BUNDLED_LIBS:\n%s" % (runtime,
+                 '\n'.join('%s, needed by %s' % (name, ' '.join(sorted(needed[name]))) for name in missing)))
+}
+do_flatpak_app_check_libs[vardeps] += "FLATPAK_APP_RUNTIME_IMAGE FLATPAK_APP_EXTENSION_IMAGE FLATPAK_APP_FILES \
+    flatpak_app_generic_multiconfig"
