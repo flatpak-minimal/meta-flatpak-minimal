@@ -200,6 +200,9 @@ python do_deploy_flatpak () {
         names |= flatpak_license_names(d, value)
     with open(os.path.join(d.getVar('FLATPAK_DEPLOYDIR'), 'licenses'), 'w') as f:
         f.write(''.join(name + '\n' for name in sorted(names)))
+    # flatpak-app checks the libraries an app needs against these.
+    with open(os.path.join(d.getVar('FLATPAK_DEPLOYDIR'), 'sonames'), 'w') as f:
+        f.write(''.join(name + '\n' for name in sorted(flatpak_package_sonames(d, packages))))
 }
 do_deploy_flatpak[cleandirs] = "${FLATPAK_DEPLOYDIR}"
 do_deploy_flatpak[vardeps] += "FLATPAK_EXTENSION_ID FLATPAK_EXTENSION_BRANCH FLATPAK_EXTENSION_BASE \

@@ -100,6 +100,19 @@ def flatpak_license(d, names):
         pairs[legacy] = '%s WITH %s' % (lic, exception)
     return oe.license.convert_legacy_license_to_spdx(d, ' & '.join(pairs.get(n, n) for n in names))
 
+def flatpak_package_sonames(d, packages):
+    """The sonames of the shared libraries in the named packages."""
+    pkgdata = d.getVar('PKGDATA_DIR')
+    sonames = set()
+    for pkg in packages:
+        # shlibs2 has the name before renaming: libc6 is glibc.list.
+        name = os.path.basename(os.path.realpath(os.path.join(pkgdata, 'runtime-reverse', pkg)))
+        path = os.path.join(pkgdata, 'shlibs2', name + '.list')
+        if os.path.exists(path):
+            with open(path) as f:
+                sonames |= {line.split(':')[0] for line in f if line.strip()}
+    return sonames
+
 def flatpak_license_names(d, expression):
     """The license units in a LICENSE expression, without its operators,
     spelled the way every supported oe-core release can declare them.
