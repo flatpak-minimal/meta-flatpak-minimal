@@ -13,19 +13,21 @@ packages.
 | `xdg-portal-settings-minimal` | [xdg-portal-settings-minimal](https://github.com/flatpak-minimal/xdg-portal-settings-minimal) | Standalone `org.freedesktop.impl.portal.Settings` service. Rust. |
 | `flatpak-minimal-flatpak-dart-flutter-remote-manager` | [flatpak_dart](https://github.com/flatpak-minimal/flatpak_dart) | Flutter app; needs meta-flutter. |
 | `flatpak-minimal-appstream-dart-flathub-catalog` | [appstream_dart](https://github.com/flatpak-minimal/appstream_dart) | Flutter app; needs meta-flutter. |
+| `flatpak-minimal-flutter-remote-manager` | [flutter_remote_manager](https://github.com/flatpak-minimal/flutter_remote_manager) | Flutter app, packaged as a flatpak on the base runtime with libflatpak inside; needs meta-flutter. Images install it as `flatpak-minimal-flutter-remote-manager-flatpak`. |
 | `flatpak-remotes` | (this layer) | System flatpak remotes as static `/etc/flatpak/remotes.d` entries. Flathub by default. |
 | `openpgp-verify-sequoia` | (this layer) | OpenPGP signature verification for ostree and flatpak on Sequoia, in place of GPGME and gpg. Rust. Built with `FLATPAK_OPENPGP = "sequoia"`. |
 | `vfpk-seed` | (this layer) | First-boot unpacker for `FLATPAK_DEPLOY_MODE = "seed"`; added by `flatpak-cross-install`. |
 | `flatpak-minimal-image` | (this layer) | Reference image: flatpak plus `flatpak-remotes`; installs `BUNDLED_FLATPAKS` at build time. |
 
-The two Flutter recipes live under `dynamic-layers/flutter-layer/` and only
+The Flutter recipes live under `dynamic-layers/flutter-layer/` and only
 parse when `meta-flutter` is in the build. Everything else needs `openembedded-core`
 and `meta-openembedded/meta-oe` only.
 
-Both Flutter recipes were moved here from `meta-flutter/meta-flutter-apps`,
-keeping their recipe names. Until the matching meta-flutter change lands, a
-build carrying both layers has two providers for each; this layer's
-`BBFILE_PRIORITY` is 13 against meta-flutter's 12, so it wins.
+The flatpak_dart and catalog recipes were moved here from
+`meta-flutter/meta-flutter-apps`, keeping their recipe names. Until the
+matching meta-flutter change lands, a build carrying both layers has two
+providers for each; this layer's `BBFILE_PRIORITY` is 13 against
+meta-flutter's 12, so it wins.
 
 ## Dependencies
 
@@ -50,8 +52,9 @@ bitbake-layers add-layer /path/to/meta-flatpak-minimal
 `xdg-desktop-portal-agl` needs `systemd` and `wayland` in `DISTRO_FEATURES`.
 `flatpak-remotes` and `flatpak-minimal-flatpak-dart-flutter-remote-manager`
 need `polkit` (inherited from the `flatpak` recipe's own requirement), and
-`flatpak-minimal-image` needs `polkit` and `systemd`. Recipes are skipped with
-a clear reason when those are missing.
+`flatpak-minimal-image` and `flatpak-minimal-flutter-remote-manager` need
+`polkit` and `systemd`. Recipes are skipped with a clear reason when those
+are missing.
 
 ## Portal backends conflict
 
@@ -182,6 +185,15 @@ The layer ships two such recipes, for aarch64 and x86_64:
 | --- | --- |
 | `flathub-freedesktop-platform` | `org.freedesktop.Platform` and its `GL.default` extension, 25.08, pinned |
 | `flutter-remote-manager` | the released `flutter_remote_manager` bundle; built without `--repo-url`, so not updatable |
+
+`flutter-remote-manager` and `flatpak-minimal-flutter-remote-manager-flatpak`
+(built from source, see the recipes table) install the same app ID, so an
+image takes one of them. The bundle runs on Freedesktop's runtime; the
+from-source app runs on the layer's base runtime and needs meta-flutter.
+
+The from-source app verifies signatures with the libostree it carries. By
+default that uses GPGME, which runs `gpg`; the base runtime does not have it,
+so set `FLATPAK_OPENPGP = "sequoia"` in a build that installs the app.
 
 The Freedesktop runtime is an aggregate of hundreds of components that this
 build neither builds nor inspects, and its manifest does not carry their
