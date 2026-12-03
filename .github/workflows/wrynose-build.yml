@@ -321,6 +321,8 @@ jobs:
           conf=$(mktemp "$RUNNER_TEMP/repo-dev.XXXXXX.conf")
           trap 'rm -f "$conf"' EXIT
           echo "BBMULTICONFIG = \"$mc $mc-generic\"" >> "$conf"
+          # ci-build.inc adds x11; keep its libraries out of the runtime.
+          echo 'DISTRO_FEATURES:remove = "x11"' >> "$conf"
           echo "FLATPAK_PUBLISH_PACKAGE_ARCHS:pn-flatpak-repo-index-dev = \"$mc-generic\"" >> "$conf"
           echo "FLATPAK_PUBLISH_REPO:pn-flatpak-repo-index-dev = \"\${FLATPAK_DEPLOY_DIR}/repo-dev-$mc\"" >> "$conf"
           if [ -n "$GPG_KEY" ]; then
