@@ -39,10 +39,12 @@ jobs:
       # bitbake is versioned, not named after the release: wrynose's
       # openembedded-core declares BB_MIN_VERSION 2.18.0.
       BITBAKE_BRANCH: '2.18'
-      # meta-drm and meta-vulkan have no wrynose branch; master is the only
-      # thing to track there.
-      DRM_BRANCH: master
-      VULKAN_BRANCH: master
+      # meta-drm and meta-vulkan both carry wrynose now, cut from the
+      # commit before each migrated its master to the new layer format.
+      # That format is not parseable by this bitbake, so master is no
+      # longer the branch to track here.
+      DRM_BRANCH: wrynose
+      VULKAN_BRANCH: wrynose
       # Same condition as environment below, which cannot read env.
       SIGN: ${{ (github.event_name == 'workflow_dispatch' || github.event.action == 'published') && (github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/')) }}
       KEEP: ${{ github.event_name == 'workflow_dispatch' || github.event.action == 'published' }}
