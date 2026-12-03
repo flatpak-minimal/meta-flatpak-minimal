@@ -18,7 +18,7 @@ packages.
 | `vfpk-seed` | (this layer) | First-boot unpacker for `FLATPAK_DEPLOY_MODE = "seed"`; added by `flatpak-cross-install`. |
 | `flatpak-minimal-image` | (this layer) | Reference image: flatpak plus `flatpak-remotes`; installs `BUNDLED_FLATPAKS` at build time. |
 
-The two Flutter recipes live under `dynamic-layers/flutter-layer/` and only
+The two Flutter recipes live under `dynamic-recipes/meta-flutter/` and only
 parse when `meta-flutter` is in the build. Everything else needs `openembedded-core`
 and `meta-openembedded/meta-oe` only.
 
