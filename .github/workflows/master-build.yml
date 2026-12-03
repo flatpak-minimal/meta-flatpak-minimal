@@ -1,4 +1,4 @@
-name: wrynose-build
+name: master-build
 
 on:
   pull_request:
@@ -22,25 +22,22 @@ concurrency:
 
 jobs:
 
-  wrynose-build:
+  master-build:
 
     strategy:
       fail-fast: false
       matrix:
         machine: [qemux86-64, qemuarm64, qemuriscv64, qemuarm]
 
-    name: wrynose-${{ matrix.machine }}
+    name: master-${{ matrix.machine }}
 
     env:
       MACHINE: ${{ matrix.machine }}
       # openembedded-core, meta-yocto, meta-openembedded and meta-flutter
-      # carry wrynose.
-      YOCTO_BRANCH: wrynose
-      # bitbake is versioned, not named after the release: wrynose's
-      # openembedded-core declares BB_MIN_VERSION 2.18.0.
-      BITBAKE_BRANCH: '2.18'
-      # meta-drm and meta-vulkan have no wrynose branch; master is the only
-      # thing to track there.
+      # all carry master, and so does bitbake.
+      YOCTO_BRANCH: master
+      BITBAKE_BRANCH: master
+      # meta-drm and meta-vulkan only have master.
       DRM_BRANCH: master
       VULKAN_BRANCH: master
       # Same condition as environment below, which cannot read env.
@@ -73,7 +70,7 @@ jobs:
         --storage-opt overlay.mountopt=nodev,metacopy=on,noxattrs=1
         -v /home/runner/.ssh:/home/dev/.ssh:ro
         -v /mnt/raid10/github-ci/download:/home/dev/dl:Z
-        -v /mnt/raid10/github-ci/sstate/yocto/wrynose-linux-dummy:/home/dev/sstate:Z
+        -v /mnt/raid10/github-ci/sstate/yocto/master-linux-dummy:/home/dev/sstate:Z
 
     steps:
 
@@ -81,7 +78,7 @@ jobs:
         with:
           path: ''
 
-      # Same as meta-flutter's wrynose-build: reclaim other release
+      # Same as meta-flutter's master-build: reclaim other release
       # branches' build/tmp, but only when the disk is actually short.
       - name: Free other release-branch trees
         run: |
@@ -102,12 +99,13 @@ jobs:
           fi
 
       # The layer set, sources and build tree layout are meta-flutter's
-      # wrynose-build, so this layer is built the way meta-flutter's own CI
-      # builds everything else.
+      # master-build, so this layer is built the way meta-flutter's own CI
+      # builds everything else.  That tree and its sstate are shared with
+      # meta-flutter's master-build, which is the point: same oe-core.
       - name: Fetch layers
         run: |
-          [ -d ../wrynose-linux-dummy ] || mkdir -p ../wrynose-linux-dummy
-          cd ../wrynose-linux-dummy
+          [ -d ../master-linux-dummy ] || mkdir -p ../master-linux-dummy
+          cd ../master-linux-dummy
           pwd
           # This is a persistent runner and 'git clone' into an existing
           # directory fails, so every layer cloned below is removed first.
@@ -145,7 +143,7 @@ jobs:
 
       - name: Recover from an interrupted run
         shell: bash
-        working-directory: ../wrynose-linux-dummy
+        working-directory: ../master-linux-dummy
         run: |
           MARKER=.ci-build-incomplete
           # The vfpk multiconfigs each have a TMPDIR of their own
@@ -173,7 +171,7 @@ jobs:
 
       - name: Configure build
         shell: bash
-        working-directory: ../wrynose-linux-dummy
+        working-directory: ../master-linux-dummy
         run: |
           rm -rf build/conf
           . ./openembedded-core/oe-init-build-env
@@ -181,9 +179,9 @@ jobs:
           echo "MACHINE ??= \"${{ env.MACHINE }}\"" >> ./conf/local.conf
           # meta-flutter's CI configuration: DL_DIR, SSTATE_DIR, the shared
           # hash-equivalence database, distro features and the parallelism cap.
-          # SSTATE_DIR is the same directory meta-flutter's own wrynose build
+          # SSTATE_DIR is the same directory meta-flutter's own master build
           # writes, so flutter-engine and dart-sdk are usually already warm.
-          echo 'require ../meta-flutter/conf/distro/include/ci-build.inc' >> ./conf/local.conf
+          echo 'require ../meta-flutter/meta-flutter/conf/distro/include/ci-build.inc' >> ./conf/local.conf
           # ci-build.inc sizes the parallelism cap from total RAM, but these
           # runners are workstations: a desktop and a RAM-backed /tmp can hold
           # a third of it, and builds sized for all of it get OOM-killed. Size
@@ -206,7 +204,7 @@ jobs:
               ../meta-openembedded/meta-python \
               ../meta-drm \
               ../meta-vulkan \
-              ../meta-flutter \
+              ../meta-flutter/meta-flutter \
               ../meta-flutter/meta-flutter-apps \
               ../../meta-flatpak-minimal
           bitbake-layers show-layers
@@ -223,7 +221,7 @@ jobs:
       # before any long build starts.
       - name: Dry run flatpak-minimal-image
         shell: bash
-        working-directory: ../wrynose-linux-dummy
+        working-directory: ../master-linux-dummy
         run: |
           . ./openembedded-core/oe-init-build-env
           bitbake -n flatpak-minimal-image
@@ -233,21 +231,21 @@ jobs:
       # anything that needs the Flutter SDK.
       - name: Build xdg-portal-settings-minimal
         shell: bash
-        working-directory: ../wrynose-linux-dummy
+        working-directory: ../master-linux-dummy
         run: |
           . ./openembedded-core/oe-init-build-env
           bitbake xdg-portal-settings-minimal
 
       - name: Build xdg-desktop-portal-agl
         shell: bash
-        working-directory: ../wrynose-linux-dummy
+        working-directory: ../master-linux-dummy
         run: |
           . ./openembedded-core/oe-init-build-env
           bitbake xdg-desktop-portal-agl
 
       - name: Build flutter-sdk-native
         shell: bash
-        working-directory: ../wrynose-linux-dummy
+        working-directory: ../master-linux-dummy
         run: |
           . ./openembedded-core/oe-init-build-env
           bitbake flutter-sdk-native
@@ -255,7 +253,7 @@ jobs:
       - name: Build flutter-engine
         id: engine
         shell: bash
-        working-directory: ../wrynose-linux-dummy
+        working-directory: ../master-linux-dummy
         run: |
           . ./openembedded-core/oe-init-build-env
           bitbake flutter-engine
@@ -267,7 +265,7 @@ jobs:
         # so the app recipes do not parse for a 32-bit machine
         if: ${{ !cancelled() && steps.engine.outcome == 'success' && matrix.machine != 'qemuarm' }}
         shell: bash
-        working-directory: ../wrynose-linux-dummy
+        working-directory: ../master-linux-dummy
         run: |
           . ./openembedded-core/oe-init-build-env
           bitbake flatpak-minimal-flatpak-dart-flutter-remote-manager
@@ -276,7 +274,7 @@ jobs:
       - name: Build flatpak-minimal-appstream-dart-flathub-catalog
         if: ${{ !cancelled() && steps.engine.outcome == 'success' && matrix.machine != 'qemuarm' }}
         shell: bash
-        working-directory: ../wrynose-linux-dummy
+        working-directory: ../master-linux-dummy
         run: |
           . ./openembedded-core/oe-init-build-env
           APP=flatpak-minimal-appstream-dart-flathub-catalog
@@ -306,7 +304,7 @@ jobs:
       - name: Build the developer repository
         if: ${{ !cancelled() }}
         shell: bash
-        working-directory: ../wrynose-linux-dummy
+        working-directory: ../master-linux-dummy
         env:
           GPG_KEY: ${{ env.SIGN == 'true' && secrets.FLATPAK_SDK_GPG_KEY || '' }}
         run: |
@@ -363,7 +361,7 @@ jobs:
       - name: Test flatpak-minimal-image
         if: ${{ !cancelled() }}
         shell: bash
-        working-directory: ../wrynose-linux-dummy
+        working-directory: ../master-linux-dummy
         run: |
           . ./openembedded-core/oe-init-build-env
           case "${{ env.MACHINE }}" in
@@ -385,7 +383,7 @@ jobs:
       - name: Test flatpak-minimal-image with a user installation
         if: ${{ !cancelled() && matrix.machine == 'qemux86-64' }}
         shell: bash
-        working-directory: ../wrynose-linux-dummy
+        working-directory: ../master-linux-dummy
         run: |
           . ./openembedded-core/oe-init-build-env
           sed -i 's|^require conf/include/vfpk-testimage.inc$|require conf/include/vfpk-testimage-user.inc|' ./conf/local.conf
@@ -399,7 +397,7 @@ jobs:
       - name: Test flatpak-minimal-image with a growing data partition
         if: ${{ !cancelled() && matrix.machine == 'qemux86-64' }}
         shell: bash
-        working-directory: ../wrynose-linux-dummy
+        working-directory: ../master-linux-dummy
         run: |
           . ./openembedded-core/oe-init-build-env
           sed -i 's|^require conf/include/vfpk-testimage\(-user\)\?.inc$|require conf/include/vfpk-testimage-partition.inc|' ./conf/local.conf
@@ -412,7 +410,7 @@ jobs:
       - name: Test flatpak-minimal-image after an update to FLATPAK_DATA_DIRS
         if: ${{ !cancelled() && matrix.machine == 'qemux86-64' }}
         shell: bash
-        working-directory: ../wrynose-linux-dummy
+        working-directory: ../master-linux-dummy
         run: |
           . ./openembedded-core/oe-init-build-env
           grep -qx 'require conf/include/vfpk-testimage-partition.inc' ./conf/local.conf
@@ -428,7 +426,7 @@ jobs:
       - name: Test flatpak-minimal-image with a user installation on the data partition
         if: ${{ !cancelled() && matrix.machine == 'qemux86-64' }}
         shell: bash
-        working-directory: ../wrynose-linux-dummy
+        working-directory: ../master-linux-dummy
         run: |
           . ./openembedded-core/oe-init-build-env
           sed -i 's#^require conf/include/vfpk-testimage\(-user\|-partition\|-update\)\?.inc$#require conf/include/vfpk-testimage-partition-user.inc#' ./conf/local.conf
@@ -440,5 +438,5 @@ jobs:
       # leaves the marker for the next one to act on.
       - name: Mark the build complete
         shell: bash
-        working-directory: ../wrynose-linux-dummy
+        working-directory: ../master-linux-dummy
         run: rm -f .ci-build-incomplete
