@@ -287,6 +287,26 @@ jobs:
           bitbake --runall=fetch "$APP"
           BB_NO_NETWORK=1 bitbake "$APP"
 
+      # flutter_remote_manager: built from source with libflatpak inside. It
+      # verifies pulls in its sandbox, which has no gpg, so it needs
+      # FLATPAK_OPENPGP = "sequoia". That goes in a file passed with -R, not
+      # local.conf, so the steps after it build as they would without it.
+      - name: Build flatpak-minimal-flutter-remote-manager
+        if: ${{ !cancelled() && steps.engine.outcome == 'success' && matrix.machine != 'qemuarm' }}
+        shell: bash
+        working-directory: ../master-linux-dummy
+        run: |
+          . ./openembedded-core/oe-init-build-env
+          APP=flatpak-minimal-flutter-remote-manager
+          conf=$(mktemp "$RUNNER_TEMP/remote-manager.XXXXXX.conf")
+          trap 'rm -f "$conf"' EXIT
+          echo 'FLATPAK_OPENPGP = "sequoia"' > "$conf"
+
+          # Vendored pub cache, as for the catalog app: fetch, then build
+          # with the network off.
+          bitbake -R "$conf" --runall=fetch "$APP"
+          BB_NO_NETWORK=1 bitbake -R "$conf" "$APP"
+
       # The developer repository for this machine's flatpak arch: the
       # Platform and SDK from the arch's generic multiconfig, indexed into
       # repo-dev as developers get it. Runs in the flatpak-signing

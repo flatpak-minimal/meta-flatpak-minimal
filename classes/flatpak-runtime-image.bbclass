@@ -17,6 +17,8 @@
 # (flatpak-deploy.bbclass), with the licenses of every package in it listed
 # in licenses beside it. A flatpak-bundle recipe with FLATPAK_IMAGE packages
 # it for flatpak-cross-install, and checks its LICENSE against that list.
+# The sonames of the runtime's libraries are listed in sonames, for
+# flatpak-app's library check.
 #
 # flatpak links /lib, /bin and friends to /usr inside the sandbox, so the
 # image needs a merged /usr (the usrmerge distro feature). Apps run with the
@@ -291,6 +293,9 @@ python do_deploy_flatpak () {
     # flatpak-extension-image leaves these out of extensions of the runtime.
     with open(os.path.join(d.getVar('FLATPAK_DEPLOYDIR'), 'packages'), 'w') as f:
         f.write(''.join(pkg + '\n' for pkg in sorted(flatpak_runtime_packages(d))))
+    # flatpak-app checks the libraries an app needs against these.
+    with open(os.path.join(d.getVar('FLATPAK_DEPLOYDIR'), 'sonames'), 'w') as f:
+        f.write(''.join(name + '\n' for name in sorted(flatpak_package_sonames(d, flatpak_runtime_packages(d)))))
 }
 do_deploy_flatpak[cleandirs] = "${FLATPAK_DEPLOYDIR}"
 do_deploy_flatpak[vardeps] += "FLATPAK_RUNTIME_ID FLATPAK_RUNTIME_BRANCH FLATPAK_GPGID FLATPAK_RUNTIME_GL \
