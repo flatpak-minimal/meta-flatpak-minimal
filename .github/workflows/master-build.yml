@@ -189,6 +189,15 @@ jobs:
           # no memory limit, so /proc/meminfo is the host's.
           avail_gb=$(awk '/^MemAvailable:/ { print int($2 / 1048576) }' /proc/meminfo)
           echo "CI_BUILD_MEM_GB = \"$avail_gb\"" >> ./conf/local.conf
+          # ci-build.inc turns off the debug split. oe-core's gtk4 recipe
+          # rewrites paths under the debug source directory at packaging and
+          # fails when that directory was never created:
+          #
+          #   find: '.../gtk4/4.24.2/package//usr/src/debug/gtk4/4.24.2': No such file or directory
+          #
+          # xdg-desktop-portal needs gtk4 through libportal, so keep the split
+          # for this one recipe.
+          echo 'INHIBIT_PACKAGE_DEBUG_SPLIT:pn-gtk4 = "0"' >> ./conf/local.conf
           echo '********** ./conf/local.conf **********'
           cat ./conf/local.conf
           echo '***************************************'
