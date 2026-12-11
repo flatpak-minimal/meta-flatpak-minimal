@@ -35,11 +35,11 @@ Signed-off-by: Joel Winarske <joel.winarske@linux.com>
  8 files changed, 437 insertions(+), 4 deletions(-)
 
 diff --git a/Makefile-tests.am b/Makefile-tests.am
-index e62d45d..32b8ef0 100644
+index 7ba7718..a3cdb5c 100644
 --- a/Makefile-tests.am
 +++ b/Makefile-tests.am
-@@ -295,10 +295,12 @@ _installed_or_uninstalled_test_programs = tests/test-varint tests/test-ot-unix-u
- 	tests/test-rfc2616-dates tests/test-pem
+@@ -297,10 +297,12 @@ _installed_or_uninstalled_test_programs = tests/test-varint tests/test-ot-unix-u
+ 	tests/test-rfc2616-dates tests/test-pem tests/test-validate-utf8
  
  if USE_GPGME
 +if !USE_SEQUOIA
@@ -51,7 +51,7 @@ index e62d45d..32b8ef0 100644
  
  if USE_LIBSOUP_OR_LIBSOUP3
  test_extra_programs += ostree-trivial-httpd
-@@ -440,11 +442,13 @@ tests_test_commit_sign_sh_ext_CFLAGS = $(TESTS_CFLAGS)
+@@ -459,11 +461,13 @@ tests_test_commit_sign_sh_ext_CFLAGS = $(TESTS_CFLAGS)
  tests_test_commit_sign_sh_ext_LDADD = $(TESTS_LDADD)
  
  if USE_GPGME
@@ -66,10 +66,10 @@ index e62d45d..32b8ef0 100644
  EXTRA_DIST += \
  	tests/gpg-verify-data/README.md \
 diff --git a/configure.ac b/configure.ac
-index b4f5d7b..255b7e2 100644
+index 0d4dd14..2e1895e 100644
 --- a/configure.ac
 +++ b/configure.ac
-@@ -265,6 +265,14 @@ LIBGPGME_PTHREAD_DEPENDENCY="1.1.8"
+@@ -271,6 +271,14 @@ LIBGPGME_PTHREAD_DEPENDENCY="1.1.8"
  AC_ARG_WITH(gpgme,
  	    AS_HELP_STRING([--with-gpgme], [Use gpgme @<:@default=yes@:>@]),
  	    [], [with_gpgme=yes])
@@ -84,7 +84,7 @@ index b4f5d7b..255b7e2 100644
  AS_IF([test x$with_gpgme != xno], [
      have_gpgme=yes
      PKG_CHECK_MODULES([OT_DEP_GPGME], [gpgme >= $LIBGPGME_DEPENDENCY gpg-error], [
-@@ -306,6 +314,15 @@ dnl to link to it directly.
+@@ -312,6 +320,15 @@ dnl to link to it directly.
  AS_IF([test x$with_gpgme != xno && test x$have_gpgme != xyes],
        [AC_MSG_ERROR([Need GPGME_PTHREAD and GPG_ERROR])]
  )
@@ -262,7 +262,7 @@ index a6b2208..1d44c4a 100644
 +#endif
  };
 diff --git a/src/libostree/ostree-gpg-verify-result.c b/src/libostree/ostree-gpg-verify-result.c
-index 4b7bd47..df7809d 100644
+index 3c40c7b..0e9a4f6 100644
 --- a/src/libostree/ostree-gpg-verify-result.c
 +++ b/src/libostree/ostree-gpg-verify-result.c
 @@ -75,6 +75,8 @@ G_DEFINE_TYPE_WITH_CODE (OstreeGpgVerifyResult, ostree_gpg_verify_result, G_TYPE
@@ -274,7 +274,7 @@ index 4b7bd47..df7809d 100644
  static gboolean
  signature_is_valid (gpgme_signature_t signature)
  {
-@@ -448,6 +450,202 @@ ostree_gpg_verify_result_get (OstreeGpgVerifyResult *result, guint signature_ind
+@@ -470,6 +472,202 @@ ostree_gpg_verify_result_get (OstreeGpgVerifyResult *result, guint signature_ind
    return g_variant_builder_end (&builder);
  }
  
@@ -478,7 +478,7 @@ index 4b7bd47..df7809d 100644
   * ostree_gpg_verify_result_get_all:
   * @result: an #OstreeGpgVerifyResult
 diff --git a/src/libostree/ostree-repo.c b/src/libostree/ostree-repo.c
-index f20611b..f6ed0e2 100644
+index 8acbbe5..cda705c 100644
 --- a/src/libostree/ostree-repo.c
 +++ b/src/libostree/ostree-repo.c
 @@ -36,6 +36,9 @@
@@ -491,8 +491,8 @@ index f20611b..f6ed0e2 100644
  #include "ostree-remote-private.h"
  #include "ostree-repo-file-enumerator.h"
  #include "ostree-repo-file.h"
-@@ -1308,7 +1311,7 @@ ostree_repo_init (OstreeRepo *self)
-     { "invalid-cache", OSTREE_REPO_TEST_ERROR_INVALID_CACHE },
+@@ -1307,7 +1310,7 @@ ostree_repo_init (OstreeRepo *self)
+     { "disable-mmap", OSTREE_REPO_TEST_ERROR_DISABLE_MMAP },
    };
  
 -#ifndef OSTREE_DISABLE_GPGME
@@ -500,7 +500,7 @@ index f20611b..f6ed0e2 100644
    static gsize gpgme_initialized;
  
    if (g_once_init_enter (&gpgme_initialized))
-@@ -2157,6 +2160,81 @@ ostree_repo_remote_get_gpg_verify_summary (OstreeRepo *self, const char *name,
+@@ -2156,6 +2159,81 @@ ostree_repo_remote_get_gpg_verify_summary (OstreeRepo *self, const char *name,
                                                  out_gpg_verify_summary, error);
  }
  
@@ -582,7 +582,7 @@ index f20611b..f6ed0e2 100644
  /**
   * ostree_repo_remote_gpg_import:
   * @self: Self
-@@ -2184,7 +2262,10 @@ ostree_repo_remote_gpg_import (OstreeRepo *self, const char *name, GInputStream
+@@ -2183,7 +2261,10 @@ ostree_repo_remote_gpg_import (OstreeRepo *self, const char *name, GInputStream
                                 const char *const *key_ids, guint *out_imported,
                                 GCancellable *cancellable, GError **error)
  {
@@ -594,7 +594,7 @@ index f20611b..f6ed0e2 100644
    OstreeRemote *remote;
    g_auto (gpgme_ctx_t) source_context = NULL;
    g_auto (gpgme_ctx_t) target_context = NULL;
-@@ -2456,7 +2537,9 @@ gboolean
+@@ -2455,7 +2536,9 @@ gboolean
  ostree_repo_remote_get_gpg_keys (OstreeRepo *self, const char *name, const char *const *key_ids,
                                   GPtrArray **out_keys, GCancellable *cancellable, GError **error)
  {
@@ -605,7 +605,7 @@ index f20611b..f6ed0e2 100644
    g_autoptr (OstreeGpgVerifier) verifier = NULL;
    gboolean global_keyrings = (name == NULL);
    if (!_ostree_repo_gpg_prepare_verifier (self, name, NULL, NULL, global_keyrings, &verifier,
-@@ -5154,7 +5237,15 @@ ostree_repo_append_gpg_signature (OstreeRepo *self, const gchar *commit_checksum
+@@ -5196,7 +5279,15 @@ ostree_repo_append_gpg_signature (OstreeRepo *self, const gchar *commit_checksum
  #endif /* OSTREE_DISABLE_GPGME */
  }
  
@@ -623,7 +623,7 @@ index f20611b..f6ed0e2 100644
  sign_data (OstreeRepo *self, GBytes *input_data, const gchar *key_id, const gchar *homedir,
             GBytes **out_signature, GCancellable *cancellable, GError **error)
 diff --git a/src/libotutil/ot-gpg-utils.c b/src/libotutil/ot-gpg-utils.c
-index bb91a77..8ca335f 100644
+index 1399bf0..ddef449 100644
 --- a/src/libotutil/ot-gpg-utils.c
 +++ b/src/libotutil/ot-gpg-utils.c
 @@ -29,6 +29,7 @@
@@ -644,7 +644,7 @@ index bb91a77..8ca335f 100644
  encode_wkd_local (const char *local)
  {
 diff --git a/src/libotutil/ot-gpg-utils.h b/src/libotutil/ot-gpg-utils.h
-index 039a2f3..30aca19 100644
+index 0f05869..e5b3942 100644
 --- a/src/libotutil/ot-gpg-utils.h
 +++ b/src/libotutil/ot-gpg-utils.h
 @@ -21,10 +21,13 @@
