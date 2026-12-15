@@ -44,4 +44,4 @@ TEST_SUITES:pn-flatpak-minimal-image = "ping ssh flatpak"
 TEST_RUNQEMUPARAMS = "slirp"
 TEST_QEMUPARAMS = "-m 1024"
 # KVM only where /dev/kvm is usable; a CI container may not have it.
-QEMU_USE_KVM = "${@'1' if os.access('/dev/kvm', os.R_OK | os.W_OK) else ''}"
+QEMU_USE_KVM = "${@'True' if os.access('/dev/kvm', os.R_OK | os.W_OK) else 'False'}"

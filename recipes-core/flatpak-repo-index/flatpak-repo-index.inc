@@ -195,7 +195,7 @@ python do_flatpak_repo_index () {
     for ref, (commit, name) in sorted(owner.items()):
         bb.note("%s %s (%s)" % (ref, commit, name))
 }
-do_flatpak_repo_index[nostamp] = "1"
+do_flatpak_repo_index[nostamp] = True
 do_flatpak_repo_index[vardepsexclude] += "FLATPAK_GPGHOME"
 addtask do_flatpak_repo_index after do_prepare_recipe_sysroot before do_build
 

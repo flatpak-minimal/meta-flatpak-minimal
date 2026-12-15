@@ -33,8 +33,8 @@ do_deploy[depends] += " \
     virtual/kernel:do_deploy \
 "
 
-do_configure[noexec] = "1"
-do_compile[noexec] = "1"
+do_configure[noexec] = True
+do_compile[noexec] = True
 
 do_deploy() {
     dest=${DEPLOYDIR}/vfpk/${FLATPAK_ARCH}
