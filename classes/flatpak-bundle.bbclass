@@ -333,6 +333,6 @@ do_compile[vardeps] += "FLATPAK_REMOTE_REFS FLATPAK_REMOTE FLATPAK_BUNDLE_FILE F
     FLATPAK_IMAGE_DEPLOY_ARCH"
 do_install[vardeps] += "FLATPAK_BUNDLE_ALLOW_NO_ORIGIN"
 
-do_configure[noexec] = "1"
+do_configure[noexec] = True
 
 FILES:${PN} += "${FLATPAK_BUNDLES_DIR}"
