@@ -8,7 +8,7 @@
 # flatpak-repo-index (the repository devices update from) and
 # flatpak-repo-index-dev (the one developers build against).
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = "True"
 PACKAGES = ""
 
 inherit nopackages flatpak-repo
@@ -199,4 +199,4 @@ do_flatpak_repo_index[nostamp] = True
 do_flatpak_repo_index[vardepsexclude] += "FLATPAK_GPGHOME"
 addtask do_flatpak_repo_index after do_prepare_recipe_sysroot before do_build
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = "True"

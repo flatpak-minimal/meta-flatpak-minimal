@@ -20,4 +20,4 @@ FLATPAK_IMAGE = "flutter-engine-${@d.getVar('FLUTTER_ENGINE_EXTENSION_MODE').rep
 
 # meta-flutter builds the release engine by default; the other modes only
 # with PACKAGECONFIG:pn-flutter-engine, so world leaves them out.
-EXCLUDE_FROM_WORLD = "${@'0' if d.getVar('FLUTTER_ENGINE_EXTENSION_MODE') == 'release' else '1'}"
+EXCLUDE_FROM_WORLD = "${@'False' if d.getVar('FLUTTER_ENGINE_EXTENSION_MODE') == 'release' else 'True'}"
