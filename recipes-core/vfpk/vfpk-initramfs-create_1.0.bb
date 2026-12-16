@@ -15,11 +15,11 @@ inherit deploy nopackages flatpak-common
 
 # Only meaningful in a vfpk-* multiconfig.
 COMPATIBLE_HOST = "(aarch64|x86_64|riscv64|arm).*-linux.*"
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = "True"
 
 # Nothing to fetch: the inputs are other recipes' deploy output.
 SRC_URI = ""
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = "True"
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 
 python () {

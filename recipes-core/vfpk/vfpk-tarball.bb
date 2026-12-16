@@ -41,7 +41,7 @@ TARGET_OS = "none"
 SDK_PACKAGE_ARCHS += "vfpk-dummy-${SDKPKGSUFFIX}"
 
 RDEPENDS = "${TOOLCHAIN_HOST_TASK}"
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = "True"
 
 inherit populate_sdk
 inherit toolchain-scripts-base
@@ -55,7 +55,7 @@ REAL_MULTIMACH_TARGET_SYS = "none"
 TOOLCHAIN_NEED_CONFIGSITE_CACHE = ""
 # QEMU and mke2fs need no locales.
 SDKIMAGE_LINGUAS = ""
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = "True"
 
 VFPK_FILES := "${THISDIR}/files"
 VFPK_TARBALL_BLOBS = "${DEPLOY_DIR_IMAGE}/vfpk/${VFPK_TARBALL_ARCH}"
