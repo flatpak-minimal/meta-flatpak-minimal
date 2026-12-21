@@ -15,7 +15,7 @@ SECTION = "graphics"
 LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=641bdc36389b26ea9787acb6844e4b22"
 
-SRCREV = "486c103fe5a0accec2bba2b4952387e671c5691e"
+SRCREV = "ddf1115c5c6320ccddadd5d66a432e3f721e2e0d"
 SRC_URI = "gitsm://github.com/flatpak-minimal/appstream_dart.git;branch=main;protocol=https"
 
 # appstream_core links sqlite3.
