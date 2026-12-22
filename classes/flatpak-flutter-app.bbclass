@@ -34,12 +34,14 @@ python () {
     d.setVarFlag('FLATPAK_APP_EXTENSION_VERSION', engine, '${FLATPAK_FLUTTER_ENGINE_VERSION}-${FLATPAK_APP_RUNTIME_BRANCH}')
     d.setVarFlag('FLATPAK_APP_EXTENSION_DIRECTORY', engine, '${FLATPAK_FLUTTER_ENGINE_DIR}')
     d.setVarFlag('FLATPAK_APP_EXTENSION_PACKAGE', engine, flatpak_flutter_engine_extension_package(d, mode))
+    d.setVarFlag('FLATPAK_APP_EXTENSION_IMAGE', engine, flatpak_flutter_engine_extension_package(d, mode) + '-image')
     d.setVarFlag('FLATPAK_APP_EXTENSION_PATHS', engine, '${datadir}/flutter/%s' % get_flutter_sdk_version(d))
     homescreen = d.getVar('FLATPAK_FLUTTER_HOMESCREEN_ID')
     d.appendVar('FLATPAK_APP_EXTENSIONS', ' ' + homescreen)
     d.setVarFlag('FLATPAK_APP_EXTENSION_VERSION', homescreen, '${FLATPAK_APP_RUNTIME_BRANCH}')
     d.setVarFlag('FLATPAK_APP_EXTENSION_DIRECTORY', homescreen, '${FLATPAK_FLUTTER_HOMESCREEN_DIR}')
     d.setVarFlag('FLATPAK_APP_EXTENSION_PACKAGE', homescreen, '${FLATPAK_FLUTTER_HOMESCREEN_PACKAGE}')
+    d.setVarFlag('FLATPAK_APP_EXTENSION_IMAGE', homescreen, '${FLATPAK_FLUTTER_HOMESCREEN_PACKAGE}-image')
 }
 
 inherit flatpak-app flatpak-flutter-engine flatpak-flutter-homescreen
@@ -64,4 +66,6 @@ FLATPAK_APP_LD_LIBRARY_PATH ??= "${FLATPAK_FLUTTER_BUNDLE}/lib"
 FLATPAK_APP_RUNTIME ??= "${FLATPAK_PLATFORM_ID}"
 FLATPAK_APP_RUNTIME_BRANCH ??= "${FLATPAK_PLATFORM_BRANCH}"
 FLATPAK_APP_RUNTIME_PACKAGE ??= "${FLATPAK_PLATFORM_PACKAGE}"
+FLATPAK_APP_RUNTIME_IMAGE ??= "${@'flatpak-platform-runtime-image' if d.getVar('FLATPAK_APP_RUNTIME_PACKAGE') == d.getVar('FLATPAK_PLATFORM_PACKAGE') else ''}"
+FLATPAK_APP_BUNDLED_LIBDIR ??= "${FLATPAK_FLUTTER_BUNDLE}/lib"
 FLATPAK_APP_FINISH_ARGS ??= "--socket=wayland --device=dri --share=ipc"
