@@ -15,7 +15,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=570a9b3749dd0463a1778803b12a6dce"
 
 # Untagged upstream; PV tracks the Cargo.toml version.
 PV = "0.1.0+git"
-SRCREV = "175ba28c814039d2bc6daa2e8749ba0f3e743a94"
+SRCREV = "b660a31b0749de8f97cadb30b42870defff2c9c4"
 SRC_URI = "git://github.com/flatpak-minimal/xdg-desktop-portal-agl.git;branch=main;protocol=https"
 
 # wayland-sys links libwayland-client through pkg-config. Everything else in
@@ -63,20 +63,26 @@ do_install:append() {
     install -m 0644 ${S}/data/weston-environment.service \
         ${D}${systemd_user_unitdir}/
 
-    # Upstream hardcodes /usr/libexec in both files; rewrite so a build with a
-    # non-default libexecdir still points at the installed binary.
+    # Run by weston-environment.service: waits for a Wayland socket and
+    # publishes it with XDG_CURRENT_DESKTOP=AGL.
+    install -m 0755 ${S}/data/agl-session-environment ${D}${libexecdir}/
+
+    # Upstream hardcodes /usr/libexec in all three files; rewrite so a build
+    # with a non-default libexecdir still points at what is installed.
     sed -i -e 's,/usr/libexec/${BPN},${XDP_AGL_LIBEXEC},g' \
         ${D}${datadir}/dbus-1/services/org.freedesktop.impl.portal.desktop.agl.service \
         ${D}${systemd_user_unitdir}/xdg-desktop-portal-agl.service
+    sed -i -e 's,/usr/libexec/agl-session-environment,${libexecdir}/agl-session-environment,g' \
+        ${D}${systemd_user_unitdir}/weston-environment.service
 
     # weston-environment.service is not D-Bus activated, so it has to be
     # wanted by something. The portal backend itself is Type=dbus and is
     # started on demand by the service file above.
     #
-    # Note the unit waits on /run/user/1000/wayland-1 -- upstream hardcodes
-    # both the uid and the display name. On a target whose session user is not
-    # 1000 it times out and the session environment is never published, which
-    # shows up as the portal falling back to a non-AGL backend.
+    # The unit waits up to 90s for a socket from AGL_WAYLAND_SOCKETS (default
+    # "wayland-0 wayland-1 /run/wayland-0"), then fails. Without it the
+    # session environment is never published, which shows up as the portal
+    # falling back to a non-AGL backend.
     install -d ${D}${systemd_user_unitdir}/default.target.wants
     ln -sf ../weston-environment.service \
         ${D}${systemd_user_unitdir}/default.target.wants/weston-environment.service
@@ -94,4 +100,7 @@ FILES:${PN} += " \
     ${systemd_user_unitdir} \
 "
 
-RDEPENDS:${PN} = "xdg-desktop-portal"
+# agl-session-environment calls dbus-update-activation-environment, which
+# dbus-tools ships. dbus depends on dbus-tools, but an image with another bus
+# implementation may not have it.
+RDEPENDS:${PN} = "xdg-desktop-portal dbus-tools"
