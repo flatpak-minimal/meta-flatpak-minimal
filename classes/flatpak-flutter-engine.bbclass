@@ -24,6 +24,8 @@
 # Shared by flatpak-flutter-app and the extension recipes; needs
 # meta-flutter's conf/include/flutter-version.inc and gn-utils.inc.
 
+inherit flatpak-minimal-platform
+
 FLATPAK_FLUTTER_ENGINE_MODES = "debug profile release jit_release"
 FLATPAK_FLUTTER_ENGINE_VERSION = "${@flatpak_flutter_engine_version(d)}"
 FLATPAK_FLUTTER_ENGINE_BRANCH = "${FLATPAK_FLUTTER_ENGINE_VERSION}-${FLATPAK_PLATFORM_BRANCH}"

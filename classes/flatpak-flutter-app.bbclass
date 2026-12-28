@@ -44,7 +44,7 @@ python () {
     d.setVarFlag('FLATPAK_APP_EXTENSION_IMAGE', homescreen, '${FLATPAK_FLUTTER_HOMESCREEN_PACKAGE}-image')
 }
 
-inherit flatpak-app flatpak-flutter-engine flatpak-flutter-homescreen
+inherit flatpak-app flatpak-minimal-platform flatpak-flutter-engine flatpak-flutter-homescreen
 
 FLATPAK_FLUTTER_RUNTIME_MODE ??= "release"
 FLATPAK_FLUTTER_BUNDLE = "${FLUTTER_INSTALL_DIR}/${@get_flutter_sdk_version(d)}/${FLATPAK_FLUTTER_RUNTIME_MODE}"

@@ -9,6 +9,8 @@
 # (org.flatpak_minimal.Flutter.Homescreen and .Engine.<mode>) or in the apps.
 # The branch is the oe-core release, FLATPAK_PLATFORM_BRANCH.
 
+inherit flatpak-minimal-platform
+
 REQUIRED_DISTRO_FEATURES = "opengl usrmerge wayland"
 
 FLATPAK_RUNTIME_BRANCH = "${FLATPAK_PLATFORM_BRANCH}"
