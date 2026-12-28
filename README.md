@@ -14,7 +14,7 @@ packages.
 | `flatpak-minimal-flatpak-dart-flutter-remote-manager` | [flatpak_dart](https://github.com/flatpak-minimal/flatpak_dart) | Flutter app; needs meta-flutter. |
 | `flatpak-minimal-appstream-dart-flathub-catalog` | [appstream_dart](https://github.com/flatpak-minimal/appstream_dart) | Flutter app; needs meta-flutter. |
 | `flatpak-minimal-flutter-remote-manager` | [flutter_remote_manager](https://github.com/flatpak-minimal/flutter_remote_manager) | Flutter app, packaged as a flatpak on the base runtime with libflatpak inside; needs meta-flutter. Images install it as `flatpak-minimal-flutter-remote-manager-flatpak`. |
-| `flatpak-remotes` | (this layer) | System flatpak remotes as static `/etc/flatpak/remotes.d` entries. Flathub by default. |
+| `flatpak-remotes` | (this layer) | System flatpak remotes as static `/etc/flatpak/remotes.d` entries. None by default; this layer's `layer.conf` sets Flathub. |
 | `openpgp-verify-sequoia` | (this layer) | OpenPGP signature verification for ostree and flatpak on Sequoia, in place of GPGME and gpg. Rust. Built with `FLATPAK_OPENPGP = "sequoia"`. |
 | `flatpak-app-curl` | (this layer) | oe-core's libcurl without libidn2 (GPL-2.0-or-later or LGPL-3.0) and libpsl, which links it; for flatpak apps that carry libcurl. |
 | `vfpk-seed` | (this layer) | First-boot unpacker for `FLATPAK_DEPLOY_MODE = "seed"`; added by `flatpak-cross-install`. |
@@ -781,8 +781,9 @@ parse time.
 ## Remotes
 
 `flatpak-remotes` writes one `/etc/flatpak/remotes.d/<name>.flatpakrepo` per
-name in `FLATPAK_REMOTES` (default `flathub`). Each remote is described by
-varflags:
+name in `FLATPAK_REMOTES`. The recipe's own default is empty, and with no
+remote it is skipped; this layer's `layer.conf` sets `flathub`, whose varflags
+and key are predefined. Each remote is described by varflags:
 
 ```
 FLATPAK_REMOTES = "flathub acme"

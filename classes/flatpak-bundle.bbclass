@@ -82,7 +82,7 @@ FLATPAK_IMAGE_REPO = "${FLATPAK_IMAGE_DEPLOY}/repo"
 
 # Flathub's CDN refuses requests whose user agent names libostree, which is
 # ostree's default.
-FLATPAK_MIRROR_USER_AGENT ??= "meta-flatpak-minimal/1.0"
+FLATPAK_MIRROR_USER_AGENT ??= "flatpak-bundle/1.0"
 
 # Shared by every recipe mirroring from the same remote; ostree stores each
 # object once, and a pinned commit already present is never fetched again.
