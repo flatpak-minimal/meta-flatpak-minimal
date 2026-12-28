@@ -16,6 +16,8 @@
 #
 # Shared by flatpak-flutter-app and the extension recipe.
 
+inherit flatpak-minimal-platform
+
 FLATPAK_FLUTTER_HOMESCREEN_ID = "org.flatpak_minimal.Flutter.Homescreen"
 FLATPAK_FLUTTER_HOMESCREEN_BRANCH = "${FLATPAK_PLATFORM_BRANCH}"
 FLATPAK_FLUTTER_HOMESCREEN_PACKAGE = "flutter-homescreen-extension"
