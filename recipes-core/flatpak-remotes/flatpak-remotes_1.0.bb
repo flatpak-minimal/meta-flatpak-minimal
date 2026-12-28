@@ -44,7 +44,11 @@ REQUIRED_DISTRO_FEATURES = "polkit"
 # The descriptive keys are what flatpak otherwise reads from the remote's
 # summary, which a build has no network to fetch: set here, the device has
 # the remote complete from first boot.
-FLATPAK_REMOTES ?= "flathub"
+#
+# No remote is shipped unless a layer, the distro or local.conf names one.
+# Flathub is described below, so FLATPAK_REMOTES = "flathub" is enough to
+# add it.
+FLATPAK_REMOTES ??= ""
 
 FLATPAK_REMOTE_URL[flathub] ?= "https://dl.flathub.org/repo/"
 FLATPAK_REMOTE_TITLE[flathub] ?= "Flathub"
